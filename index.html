@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>МІНЕР — Anchak Games</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#120b06;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+#wrap{max-width:980px;margin:0 auto;padding:8px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{margin:4px 0;font-size:clamp(28px,6vw,48px);letter-spacing:1px;color:#ffd21f;text-shadow:3px 3px 0 #b33,6px 6px 0 #000}
+a.catalog{color:#fff;background:#243b8f;border:2px solid #ffd21f;border-radius:12px;padding:8px 12px;text-decoration:none;font-weight:700}
+button{font:inherit;font-weight:700;border-radius:12px;border:2px solid #ffd21f;background:#3a2410;color:#fff;padding:9px 12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}button:active{transform:scale(.97)}
+#hud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:#241407;border:1px solid #8a5a1d;border-radius:999px;padding:5px 10px;font-size:14px}
+.bar{height:10px;background:#331b08;border-radius:99px;overflow:hidden;border:1px solid #8a5a1d;min-width:110px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffd21f)}
+#hpbar i{background:linear-gradient(90deg,#e33,#ff8a5c)}
+#gamebox{position:relative;background:#000;border:3px solid #8a5a1d;border-radius:16px;overflow:hidden}
+canvas{display:block;width:100%;height:min(62vh,560px);touch-action:none}
+#msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.72);border:1px solid #ffd21f;border-radius:12px;padding:6px 12px;font-weight:700;pointer-events:none;max-width:94%;text-align:center}
+.overlay{position:absolute;inset:0;background:rgba(10,5,2,.92);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
+.panel{max-width:640px;width:100%;max-height:94%;overflow:auto;background:#241407;border:3px solid #ffd21f;border-radius:18px;padding:18px;text-align:center}
+.panel h2{margin:4px 0 10px;color:#ffd21f}.panel p{line-height:1.45}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.big{font-size:20px;padding:13px 22px;background:linear-gradient(180deg,#ff9d1a,#e33)}
+#shop{display:none;background:#1d2b12;border:2px solid #7ac74f;border-radius:16px;padding:10px;margin:8px 0}
+#shop h2{margin:2px 0 8px;color:#b6ff7a}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.shopgrid button{text-align:left;line-height:1.35}
+#pad{display:grid;grid-template-columns:64px 64px 64px;gap:6px;justify-content:center;margin:10px 0}
+#pad button{height:56px;font-size:22px;padding:0}
+.hidden{display:none!important}
+table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;padding:5px 9px}
+.small{font-size:13px;opacity:.9}
+</style></head><body><div id="wrap">
+<header><h1>⛏️ МІНЕР</h1><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a>
+<div><button id="soundBtn">🔊</button> <button id="pauseBtn">⏸ Пауза</button></div></header>
+<div id="hud"></div>
+<div id="shop"><h2>🏠 Поверхня: продай руду й прокачайся</h2><div class="shopgrid" id="shopGrid"></div>
+<p class="small">Спускайся вниз через шахту. Повернення на поверхню автоматично продає весь вантаж. Не встигнеш — рятувальники заберуть частину руди.</p></div>
+<div id="gamebox"><canvas id="cv" width="900" height="560"></canvas><div id="msg"></div>
+<div class="overlay" id="menu"><div class="panel"><h2>⛏️ МІНЕР</h2>
+<p>Копай дедалі глибше: вугілля й залізо біля поверхні, золото, смарагди, рубіни й алмази — у темній глибині. Слідкуй за енергією та рюкзаком і встигай повернутися продати руду.</p>
+<p>⚠️ Лава, вода, газ, обвали й кажани справді небезпечні. Динаміт руйнує 3×3, мотузка телепортує додому.</p>
+<div class="row" id="menuBtns"></div>
+<div class="row"><button id="helpBtn">📖 Довідник</button><button id="statsBtn">📊 Прокачки й цілі</button></div>
+<p class="small" id="saveInfo"></p></div></div>
+<div class="overlay hidden" id="info"><div class="panel" id="infoPanel"></div></div>
+</div>
+<div id="pad">
+<span></span><button data-dir="0,-1">▲</button><span></span>
+<button data-dir="-1,0">◀</button><button data-dir="0,1">▼</button><button data-dir="1,0">▶</button>
+<button id="dynBtn">🧨</button><button id="ropeBtn">🪢</button><button id="waitBtn">⏳</button>
+</div>
+<p class="small">Клавіші: WASD/стрілки — рух і копання, Space — динаміт, T — мотузка додому, Esc/P — пауза. На телефоні — кнопки або свайпи по шахті.</p>
+</div>
+<script>
+"use strict";
+const W=28,H=220,SAVE="minerSaveV1";
+const ORES={coal:{n:"Вугілля",v:8,hp:3,c:"#222",e:"⚫"},iron:{n:"Залізо",v:20,hp:5,c:"#b87333",e:"🟠"},
+silver:{n:"Срібло",v:45,hp:6,c:"#d9dee6",e:"⚪"},gold:{n:"Золото",v:95,hp:7,c:"#ffd21f",e:"🟡"},
+emerald:{n:"Смарагд",v:190,hp:9,c:"#19c37d",e:"🟢"},ruby:{n:"Рубін",v:340,hp:11,c:"#e0113a",e:"🔴"},
+diamond:{n:"Алмаз",v:650,hp:14,c:"#7ee7ff",e:"💎"}};
+const TILEHP={dirt:1,stone:3,gas:2,chest:2};
+const UP={
+ pick:{n:"⛏️ Кирка",max:6,base:60,desc:l=>"сила копання "+(l+1)},
+ pack:{n:"🎒 Рюкзак",max:6,base:50,desc:l=>"місткість "+(10+l*8)+" руд"},
+ lamp:{n:"🔦 Ліхтар",max:5,base:55,desc:l=>"радіус світла "+(4+l*1.4).toFixed(1)},
+ energy:{n:"⚡ Енергія",max:6,base:55,desc:l=>"макс. енергія "+(120+l*45)},
+ armor:{n:"🛡️ Броня",max:5,base:70,desc:l=>"захист "+(l*12)+"%"},
+};
+let S=null,shake=0,particles=[],floaters=[],msgT=0;
+let soundOn=true;try{soundOn=localStorage.getItem("minerSound")!=="0"}catch(e){}
+let AC=null;
+function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+["pointerdown","mousedown","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>audio(),{capture:true,passive:true}));
+function beep(f,d=.09,type="square",g=.12){if(!soundOn)return;const a=audio();if(!a)return;try{const o=a.createOscillator(),v=a.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,a.currentTime);v.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function noise(d=.25,g=.2){if(!soundOn)return;const a=audio();if(!a)return;try{const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource(),v=a.createGain();s.buffer=b;v.gain.value=g;s.connect(v).connect(a.destination);s.start()}catch(e){}}
+const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
+function rnd(a,b){return a+Math.random()*(b-a)} function ri(a,b){return Math.floor(rnd(a,b+1))}
+function newGrid(){
+ const g=[];
+ for(let y=0;y<H;y++){g[y]=[];for(let x=0;x<W;x++){
+  if(x===0||x===W-1||y===H-1){g[y][x]={t:"bedrock"};continue}
+  if(y<2){g[y][x]={t:"empty"};continue}
+  const d=y/H;let t=Math.random()<.28+d*.45?"stone":"dirt";
+  const r=Math.random();
+  const p={coal:.055,iron:.028+d*.03,silver:y>35?.012+d*.025:0,gold:y>65?.006+d*.022:0,
+   emerald:y>105?.003+d*.014:0,ruby:y>140?.002+d*.010:0,diamond:y>165?.0015+d*.008:0};
+  let acc=0;for(const k in p){acc+=p[k];if(r<acc){t=k;break}}
+  if(t==="dirt"||t==="stone"){
+   if(y>55&&Math.random()<.006+d*.012)t="lava";
+   else if(y>25&&Math.random()<.008)t="water";
+   else if(y>45&&Math.random()<.007)t="gas";
+   else if(Math.random()<.0025)t="chest";
+  }
+  g[y][x]={t,hp:ORES[t]?ORES[t].hp:(TILEHP[t]||0)};
+ }}
+ // печери: випадкові прогулянки, глибше частіше
+ for(let i=0;i<70;i++){let x=ri(2,W-3),y=ri(8,H-8);const len=ri(6,26);
+  for(let j=0;j<len;j++){if(g[y]&&g[y][x]&&g[y][x].t!=="bedrock")g[y][x]={t:"empty"};
+   x=Math.max(1,Math.min(W-2,x+ri(-1,1)));y=Math.max(3,Math.min(H-2,y+ri(-1,1)))}}
+ // гарантований стартовий коридор і перша руда
+ for(let y=2;y<10;y++)g[y][14]={t:"empty"};
+ g[6][13]={t:"coal",hp:3};g[8][15]={t:"coal",hp:3};g[11][13]={t:"iron",hp:5};
+ return g;
+}
+function freshMeta(){return{money:0,up:{pick:0,pack:0,lamp:0,energy:0,armor:0},bestDepth:0,bestWealth:0,totalEarned:0,ach:{}}}
+function newDescent(meta){return{grid:newGrid(),x:14,y:1,hp:100,energy:maxEnergy(meta),inv:{},cargo:0,dyn:1,ropes:1,bats:[],depth:0,turns:0}}
+function maxEnergy(m){return 120+(m?m.up.energy:0)*45}
+function capacity(){return 10+S.meta.up.pack*8}
+function startNew(keepMeta){
+ const meta=keepMeta&&S?S.meta:freshMeta();
+ S={meta,d:newDescent(meta),started:true};
+ save();hideMenu();msg("⛏️ Копай вниз! Повертайся на поверхню продати руду.");render();
+}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.meta&&s.d&&s.d.grid)return s}catch(e){}return null}
+function cargoValue(){let v=0;for(const k in S.d.inv)v+=S.d.inv[k]*ORES[k].v;return v}
+function msg(t){$("msg").textContent=t;msgT=Date.now()}
+function floater(x,y,t,c){floaters.push({x,y,t,c:c||"#ffd21f",life:1})}
+function burst(x,y,c,n){for(let i=0;i<(n||10);i++)particles.push({x,y,vx:rnd(-2,2),vy:rnd(-2.5,.5),life:rnd(.3,.8),c})}
+function ach(id,t){if(!S.meta.ach[id]){S.meta.ach[id]=1;msg("🏆 Досягнення: "+t);beep(880,.18,"triangle",.16);setTimeout(()=>beep(1320,.22,"triangle",.16),120)}}
+function checkAch(){
+ if(S.d.depth>=50)ach("d50","Глибина 50 м");if(S.d.depth>=120)ach("d120","Глибина 120 м");
+ if(S.d.depth>=200)ach("d200","Майже дно шахти");
+ if((S.d.inv.diamond||0)>0)ach("dia","Перший алмаз");
+ if(S.meta.totalEarned>=1000)ach("w1k","Заробити 1000 монет");if(S.meta.totalEarned>=10000)ach("w10k","Заробити 10000 монет");
+}
+function tile(x,y){return S.d.grid[y]&&S.d.grid[y][x]}
+function damage(amount,why){
+ const red=1-S.meta.up.armor*.12;amount=Math.max(1,Math.round(amount*red));
+ S.d.hp-=amount;shake=Math.max(shake,6);beep(110,.2,"sawtooth",.16);
+ msg(why+" −"+amount+" ❤️");floater(S.d.x,S.d.y,"−"+amount+"❤️","#ff6b6b");
+ if(S.d.hp<=0)rescue(false);
+}
+function loseCargo(frac){
+ let lost=0;for(const k in S.d.inv){const n=Math.floor(S.d.inv[k]*frac);S.d.inv[k]-=n;S.d.cargo-=n;lost+=n*ORES[k].v;if(!S.d.inv[k])delete S.d.inv[k]}
+ return lost;
+}
+function sellAll(){
+ const v=cargoValue();if(v>0){S.meta.money+=v;S.meta.totalEarned+=v;S.d.inv={};S.d.cargo=0;
+  msg("💰 Продано руди на "+v+" монет!");beep(990,.15,"triangle",.15)}
+ S.d.hp=100;S.d.energy=maxEnergy(S.meta);checkAch();save();
+}
+function rescue(alive){
+ const lost=loseCargo(alive?.3:.5);
+ S.d.x=14;S.d.y=1;S.d.hp=100;S.d.energy=maxEnergy(S.meta);
+ msg(alive?"🚑 Енергія скінчилася! Рятувальники витягли тебе, втрачено руди на "+lost+" монет."
+          :"💀 Ти загинув у шахті. Втрачено половину вантажу ("+lost+" монет), решту продано на поверхні.");
+ sellAll();shake=10;noise(.35,.22);save();render();
+}
+function collect(t,x,y){
+ if(S.d.cargo>=capacity()){msg("🎒 Рюкзак повний! Повертайся на поверхню.");beep(180,.15);return false}
+ S.d.inv[t]=(S.d.inv[t]||0)+1;S.d.cargo++;
+ floater(x,y,ORES[t].e+" "+ORES[t].n+" "+ORES[t].v+"💰",ORES[t].c);beep(660+Math.random()*220,.08,"triangle",.12);
+ checkAch();return true;
+}
+function breakTile(x,y,byDyn){
+ const tl=tile(x,y);if(!tl||tl.t==="bedrock"||tl.t==="empty")return;
+ const t=tl.t;
+ if(ORES[t]&&!byDyn&&!collect(t,x,y))return; // рюкзак повний — руда лишається
+ if(ORES[t]&&byDyn&&S.d.cargo<capacity())collect(t,x,y);
+ if(t==="chest"){const g=ri(60,180)+S.d.y*2;S.meta.money+=g;S.meta.totalEarned+=g;msg("🎁 Скарб у печері: +"+g+" монет!");beep(1175,.25,"triangle",.16)}
+ if(t==="gas"){S.d.grid[y][x]={t:"empty"};burst(x,y,"#9fe870",18);noise(.3,.2);shake=8;
+  if(Math.abs(x-S.d.x)+Math.abs(y-S.d.y)<=2)damage(16,"💨 Газовий вибух!");else msg("💨 Газова кишеня вибухнула!");return}
+ S.d.grid[y][x]={t:"empty"};burst(x,y,ORES[t]?ORES[t].c:"#8a5a2b",12);
+ collapse(x,y);
+}
+function collapse(x,y){
+ // блок над порожниною може впасти
+ for(let yy=y-1;yy>2;yy--){const above=tile(x,yy);
+  if(above&&(above.t==="stone"||ORES[above.t])&&tile(x,yy+1)&&tile(x,yy+1).t==="empty"&&Math.random()<.35){
+   S.d.grid[yy+1][x]=above;S.d.grid[yy][x]={t:"empty"};shake=Math.max(shake,5);noise(.18,.14);
+   if(S.d.x===x&&S.d.y===yy+1)damage(12,"🪨 Обвал!");
+   msg("🪨 Обвал! Камінь упав у порожнину.");break}}
+}
+function spawnBats(){
+ if(S.d.y>35&&Math.random()<.10&&S.d.bats.length<4){
+  const x=Math.max(1,Math.min(W-2,S.d.x+ri(-6,6))),y=Math.max(3,S.d.y+ri(-4,4));
+  if(tile(x,y)&&tile(x,y).t==="empty")S.d.bats.push({x,y,hp:2+Math.floor(S.d.y/60)})}
+}
+function batsTurn(){
+ for(const b of S.d.bats){
+  const dx=Math.sign(S.d.x-b.x),dy=Math.sign(S.d.y-b.y);
+  const nx=b.x+(Math.random()<.75?dx:ri(-1,1)),ny=b.y+(Math.random()<.75?dy:ri(-1,1));
+  if(nx===S.d.x&&ny===S.d.y){damage(7+Math.floor(S.d.y/50),"🦇 Кажан вкусив!")}
+  else if(tile(nx,ny)&&tile(nx,ny).t==="empty"){b.x=nx;b.y=ny}
+ }
+}
+function afterTurn(){
+ S.d.turns++;S.d.depth=Math.max(S.d.depth,S.d.y);
+ S.meta.bestDepth=Math.max(S.meta.bestDepth,S.d.y);
+ S.meta.bestWealth=Math.max(S.meta.bestWealth,S.meta.money+cargoValue());
+ if(S.d.y>90)S.d.energy-=.25; // тиск глибини
+ spawnBats();batsTurn();checkAch();
+ if(S.d.y<=1)sellAll();
+ if(S.d.energy<=0&&S.d.y>1){rescue(true);return}
+ save();render();
+}
+function move(dx,dy){
+ if(!S||!$("menu").classList.contains("hidden")||!$("info").classList.contains("hidden"))return;
+ const nx=S.d.x+dx,ny=S.d.y+dy,tl=tile(nx,ny);if(!tl)return;
+ const bat=S.d.bats.find(b=>b.x===nx&&b.y===ny);
+ if(bat){S.d.energy-=1;bat.hp-=(1+S.meta.up.pick);beep(300,.08);burst(nx,ny,"#b388ff",8);
+  if(bat.hp<=0){S.d.bats=S.d.bats.filter(b=>b!==bat);const g=ri(10,30);S.meta.money+=g;msg("🦇 Кажана переможено! +"+g+" монет")}afterTurn();return}
+ if(tl.t==="bedrock"){msg("🧱 Корінна порода — не прокопати.");beep(90,.1);return}
+ if(tl.t==="empty"||tl.t==="lava"||tl.t==="water"){
+  S.d.x=nx;S.d.y=ny;S.d.energy-=(tl.t==="water"?1.2:.35);beep(220,.04,"sine",.05);
+  if(tl.t==="lava")damage(18,"🌋 Лава!");
+  if(tl.t==="water"){S.d.energy-=2;msg("💧 Вода: рухатися важче, енергія тане швидше.")}
+  afterTurn();return;
+ }
+ // копання
+ S.d.energy-=1;tl.hp-=(1+S.meta.up.pick);beep(140+Math.random()*80,.07,"square",.1);
+ burst(nx,ny,ORES[tl.t]?ORES[tl.t].c:"#a06a35",6);
+ if(tl.hp<=0){const wasOre=!!ORES[tl.t];breakTile(nx,ny,false);
+  if(tile(nx,ny).t==="empty"){S.d.x=nx;S.d.y=ny;if(wasOre)beep(880,.1,"triangle",.12)}}
+ else floater(nx,ny,"⛏️ "+tl.hp,"#fff");
+ afterTurn();
+}
+function dynamite(){
+ if(!S||S.d.dyn<=0){msg("🧨 Немає динаміту! Купи на поверхні.");return}
+ S.d.dyn--;noise(.5,.3);shake=14;beep(60,.4,"sawtooth",.2);
+ for(let y=S.d.y-1;y<=S.d.y+1;y++)for(let x=S.d.x-1;x<=S.d.x+1;x++){
+  if(x===S.d.x&&y===S.d.y)continue;const tl=tile(x,y);
+  if(tl&&tl.t!=="bedrock"&&tl.t!=="empty")breakTile(x,y,true)}
+ msg("🧨 БУМ! Динаміт розніс блоки 3×3.");afterTurn();
+}
+function rope(){
+ if(!S||S.d.ropes<=0){msg("🪢 Немає мотузки! Купи на поверхні.");return}
+ if(S.d.y<=1){msg("Ти вже на поверхні.");return}
+ S.d.ropes--;S.d.x=14;S.d.y=1;msg("🪢 Мотузка витягла тебе на поверхню!");beep(740,.2,"triangle",.14);afterTurn();
+}
+function price(key){const u=UP[key],l=S.meta.up[key];return Math.round(u.base*Math.pow(1.85,l))}
+function buy(key){
+ if(key==="dyn"||key==="rope"||key==="heal"){
+  const cost=key==="dyn"?45:key==="rope"?60:35;
+  if(S.meta.money<cost){msg("Не вистачає монет.");return}
+  S.meta.money-=cost;
+  if(key==="dyn")S.d.dyn++;else if(key==="rope")S.d.ropes++;else{S.d.hp=100;S.d.energy=maxEnergy(S.meta)}
+  beep(990,.12,"triangle",.13);save();render();return;
+ }
+ const l=S.meta.up[key];if(l>=UP[key].max)return;
+ const c=price(key);if(S.meta.money<c){msg("Не вистачає монет: треба "+c);return}
+ S.meta.money-=c;S.meta.up[key]++;
+ if(key==="energy")S.d.energy=maxEnergy(S.meta);
+ msg(UP[key].n+" → рівень "+S.meta.up[key]);beep(880,.15,"triangle",.14);save();render();
+}
+function renderShop(){
+ const onSurface=S&&S.d.y<=1;$("shop").style.display=onSurface?"block":"none";if(!onSurface)return;
+ let h="";
+ for(const k in UP){const l=S.meta.up[k],max=l>=UP[k].max;
+  h+='<button data-buy="'+k+'" '+(max||S.meta.money<price(k)?"disabled":"")+'>'+UP[k].n+"<br>рівень "+l+"/"+UP[k].max+
+  (max?" — <b>МАКС</b>":"<br>"+UP[k].desc(l+1)+"<br>💰 "+price(k))+"</button>"}
+ h+='<button data-buy="dyn" '+(S.meta.money<45?"disabled":"")+'>🧨 Динаміт (зараз '+S.d.dyn+')<br>вибух 3×3, руда збирається<br>💰 45</button>';
+ h+='<button data-buy="rope" '+(S.meta.money<60?"disabled":"")+'>🪢 Мотузка додому (зараз '+S.d.ropes+')<br>миттєве повернення з вантажем<br>💰 60</button>';
+ h+='<button data-buy="heal" '+(S.meta.money<35?"disabled":"")+'>❤️ Лікування й відпочинок<br>повне здоров’я та енергія<br>💰 35</button>';
+ $("shopGrid").innerHTML=h;
+ document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+}
+function render(){
+ if(!S)return;
+ const e=Math.max(0,S.d.energy),em=maxEnergy(S.meta);
+ $("hud").innerHTML=
+  '<span class="chip">💰 '+S.meta.money+'</span>'+
+  '<span class="chip">🎒 '+S.d.cargo+"/"+capacity()+" ("+cargoValue()+'💰)</span>'+
+  '<span class="chip">📏 Глибина '+S.d.y+" м · рекорд "+S.meta.bestDepth+'</span>'+
+  '<span class="chip">❤️ <span class="bar" id="hpbar"><i style="width:'+Math.max(0,S.d.hp)+'%"></i></span> '+Math.ceil(S.d.hp)+'</span>'+
+  '<span class="chip">⚡ <span class="bar"><i style="width:'+(100*e/em)+'%"></i></span> '+Math.ceil(e)+"/"+em+'</span>'+
+  '<span class="chip">🧨 '+S.d.dyn+' · 🪢 '+S.d.ropes+'</span>'+
+  '<span class="chip">💾 Збережено</span>';
+ renderShop();draw();
+}
+function draw(){
+ if(!S)return;
+ const w=cv.width,h=cv.height,cell=34;
+ ctx.save();ctx.fillStyle="#0b0603";ctx.fillRect(0,0,w,h);
+ if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake*=.85;if(shake<.4)shake=0}
+ const camX=S.d.x*cell-w/2+cell/2,camY=S.d.y*cell-h/2+cell/2;
+ const lamp=4+S.meta.up.lamp*1.4;
+ const x0=Math.max(0,Math.floor(camX/cell)),x1=Math.min(W-1,Math.ceil((camX+w)/cell));
+ const y0=Math.max(0,Math.floor(camY/cell)),y1=Math.min(H-1,Math.ceil((camY+h)/cell));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  const tl=S.d.grid[y][x],px=x*cell-camX,py=y*cell-camY;
+  const dist=Math.hypot(x-S.d.x,y-S.d.y);
+  const dark=S.d.y>18?Math.max(0,1-dist/lamp):1;
+  if(y<2){ctx.fillStyle="#7ec8ff";ctx.fillRect(px,py,cell,cell);
+   if(y===1){ctx.fillStyle="#3f9e4d";ctx.fillRect(px,py+cell-10,cell,10)}continue}
+  let c="#000";
+  if(tl.t==="empty")c="#17100a";else if(tl.t==="dirt")c=y>100?"#4a2c17":"#6b4423";
+  else if(tl.t==="stone")c=y>120?"#333842":"#5a5f6a";else if(tl.t==="bedrock")c="#15151c";
+  else if(tl.t==="lava")c="#ff4d00";else if(tl.t==="water")c="#1464c8";
+  else if(tl.t==="gas")c="#7a9a3a";else if(tl.t==="chest")c="#8a5a1d";
+  else if(ORES[tl.t])c="#555b66";
+  ctx.fillStyle=c;ctx.fillRect(px,py,cell,cell);
+  ctx.strokeStyle="rgba(0,0,0,.35)";ctx.strokeRect(px+.5,py+.5,cell-1,cell-1);
+  ctx.font="20px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+  if(ORES[tl.t]){ctx.fillStyle=ORES[tl.t].c;ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,8,0,7);ctx.fill();
+   ctx.fillStyle="#fff";ctx.font="11px system-ui";ctx.fillText(ORES[tl.t].e,px+cell/2,py+cell/2)}
+  else if(tl.t==="lava")ctx.fillText("🌋",px+cell/2,py+cell/2);
+  else if(tl.t==="water")ctx.fillText("💧",px+cell/2,py+cell/2);
+  else if(tl.t==="gas")ctx.fillText("💨",px+cell/2,py+cell/2);
+  else if(tl.t==="chest")ctx.fillText("🎁",px+cell/2,py+cell/2);
+  if(dark<1){ctx.fillStyle="rgba(0,0,0,"+(1-dark*.92)+")";ctx.fillRect(px,py,cell,cell)}
+ }
+ // кажани
+ ctx.font="24px system-ui";ctx.textAlign="center";
+ for(const b of S.d.bats)ctx.fillText("🦇",b.x*cell-camX+cell/2,b.y*cell-camY+cell/2);
+ // гравець
+ const px=S.d.x*cell-camX,py=S.d.y*cell-camY;
+ ctx.fillStyle="rgba(255,210,31,.20)";ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,cell*lamp*.55,0,7);ctx.fill();
+ ctx.font="30px system-ui";ctx.fillText("⛏️",px+cell/2,py+cell/2-4);
+ ctx.font="24px system-ui";ctx.fillText("🧑",px+cell/2,py+cell/2+8);
+ // частинки й написи
+ particles=particles.filter(p=>p.life>0);
+ for(const p of particles){p.life-=.03;p.x+=p.vx*.06;p.y+=p.vy*.06;p.vy+=.08;
+  ctx.fillStyle=p.c;ctx.fillRect(p.x*cell-camX,p.y*cell-camY,5,5)}
+ floaters=floaters.filter(f=>f.life>0);
+ ctx.font="bold 15px system-ui";
+ for(const f of floaters){f.life-=.02;f.y-=.02;ctx.fillStyle=f.c;
+  ctx.fillText(f.t,f.x*cell-camX+cell/2,f.y*cell-camY)}
+ ctx.restore();
+ if(Date.now()-msgT>4200)$("msg").textContent=S.d.y<=1?"🏠 Поверхня: магазин відкрито, копай вниз ▼":"📏 "+S.d.y+" м · енергія "+Math.ceil(S.d.energy)+" · рюкзак "+S.d.cargo+"/"+capacity();
+}
+setInterval(()=>{if(S&&$("menu").classList.contains("hidden"))draw()},90);
+function hideMenu(){$("menu").classList.add("hidden")}
+function showMenu(){
+ const saved=load();
+ $("menu").classList.remove("hidden");
+ $("menuBtns").innerHTML=saved?
+  '<button class="big" id="contBtn">↩ ПРОДОВЖИТИ</button><button class="big" id="newBtn">↻ ЗАНОВО</button>':
+  '<button class="big" id="playBtn">▶ ГРАТИ</button>';
+ $("saveInfo").textContent=saved?
+  "💾 Збережена гра: глибина "+saved.d.y+" м, монет "+saved.meta.money+", рекорд глибини "+saved.meta.bestDepth+" м.":"";
+ if(saved){$("contBtn").onclick=()=>{S=saved;hideMenu();msg("↩ Продовжуємо спуск!");render()};
+  $("newBtn").onclick=()=>{if(confirm("Почати заново? Прогрес і прокачки скинуться.")){localStorage.removeItem(SAVE);S=null;startNew(false)}}}
+ else $("playBtn").onclick=()=>startNew(false);
+}
+function showInfo(html){$("infoPanel").innerHTML=html+'<div class="row"><button onclick="document.getElementById(\'info\').classList.add(\'hidden\')">← Назад</button></div>';
+ $("info").classList.remove("hidden")}
+function help(){
+ let rows="";for(const k in ORES)rows+="<tr><td>"+ORES[k].e+" "+ORES[k].n+"</td><td>"+ORES[k].v+"💰</td><td>міцність "+ORES[k].hp+"</td></tr>";
+ showInfo("<h2>📖 Довідник мінера</h2><table><tr><th>Руда</th><th>Ціна</th><th>Копання</th></tr>"+rows+"</table>"+
+ "<p>Глибше — цінніше й твердіше. Енергія витрачається на копання й рух, нижче 90 м — ще й від тиску глибини. Рюкзак повний — руда лишається в стіні.</p>"+
+ "<p>🌋 Лава −18❤️ · 💧 вода їсть енергію · 💨 газ вибухає поруч · 🪨 обвали падають у порожнини · 🦇 кажани кусають, бий їх рухом у їхній бік.</p>"+
+ "<p>Керування: WASD/стрілки, Space — динаміт 3×3, T — мотузка додому, Esc/P — пауза. Телефон: кнопки й свайпи.</p>"+
+ '<p><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a></p>');
+}
+function stats(){
+ if(!S){showInfo("<h2>📊 Прокачки й цілі</h2><p>Спочатку почни гру.</p>");return}
+ let h="<h2>📊 Прокачки й цілі</h2><p>💰 "+S.meta.money+" · рекорд глибини "+S.meta.bestDepth+" м · рекорд багатства "+S.meta.bestWealth+" · всього зароблено "+S.meta.totalEarned+"</p><table>";
+ for(const k in UP)h+="<tr><td>"+UP[k].n+"</td><td>"+S.meta.up[k]+"/"+UP[k].max+(S.meta.up[k]>=UP[k].max?" МАКС":"")+"</td><td>"+UP[k].desc(S.meta.up[k])+"</td></tr>";
+ h+="</table><p>🏆 Цілі: глибина 50/120/200 м, перший алмаз, заробити 1000 і 10000 монет.</p>"+
+ "<p>Досягнень відкрито: "+Object.keys(S.meta.ach).length+"/6</p>"+
+ '<p><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a></p>';
+ showInfo(h);
+}
+$("helpBtn").onclick=help;$("statsBtn").onclick=stats;
+$("pauseBtn").onclick=()=>{if(S)stats();else showMenu()};
+$("soundBtn").textContent=soundOn?"🔊":"🔇";
+$("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("minerSound",soundOn?"1":"0")}catch(e){}
+ $("soundBtn").textContent=soundOn?"🔊":"🔇";if(soundOn)beep(880,.1)};
+document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.dir.split(",").map(Number);move(a,c)});
+$("dynBtn").onclick=dynamite;$("ropeBtn").onclick=rope;
+$("waitBtn").onclick=()=>{if(S){S.d.energy-=.2;afterTurn()}};
+addEventListener("keydown",e=>{
+ const k=e.code;
+ if(k==="Escape"||k==="KeyP"){if(S)stats();return}
+ if(k==="Space"){e.preventDefault();dynamite();return}
+ if(k==="KeyT"){rope();return}
+ const map={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+ if(map[k]){e.preventDefault();move(map[k][0],map[k][1])}
+});
+let tx=0,ty=0;
+cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+cv.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+ if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);else move(0,Math.sign(dy))},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
+S=load();showMenu();if(S)render();
+</script></body></html>
