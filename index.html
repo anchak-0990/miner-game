@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>МІНЕР — Anchak Games</title>
+<title>ШАХТАР — Anchak Games</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#120b06;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
 #wrap{max-width:980px;margin:0 auto;padding:8px}
@@ -32,13 +32,13 @@ canvas{display:block;width:100%;height:min(62vh,560px);touch-action:none}
 table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;padding:5px 9px}
 .small{font-size:13px;opacity:.9}
 </style></head><body><div id="wrap">
-<header><h1>⛏️ МІНЕР</h1><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a>
+<header><h1>⛏️ ШАХТАР</h1><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a>
 <div><button id="soundBtn">🔊</button> <button id="pauseBtn">⏸ Пауза</button></div></header>
 <div id="hud"></div>
 <div id="shop"><h2>🏠 Поверхня: продай руду й прокачайся</h2><div class="shopgrid" id="shopGrid"></div>
 <p class="small">Спускайся вниз через шахту. Повернення на поверхню автоматично продає весь вантаж. Не встигнеш — рятувальники заберуть частину руди.</p></div>
 <div id="gamebox"><canvas id="cv" width="900" height="560"></canvas><div id="msg"></div>
-<div class="overlay" id="menu"><div class="panel"><h2>⛏️ МІНЕР</h2>
+<div class="overlay" id="menu"><div class="panel"><h2>⛏️ ШАХТАР</h2>
 <p>Копай дедалі глибше: вугілля й залізо біля поверхні, золото, смарагди, рубіни й алмази — у темній глибині. Слідкуй за енергією та рюкзаком і встигай повернутися продати руду.</p>
 <p>⚠️ Лава, вода, газ, обвали й кажани справді небезпечні. Динаміт руйнує 3×3, мотузка телепортує додому.</p>
 <div class="row" id="menuBtns"></div>
@@ -340,7 +340,7 @@ function showInfo(html){$("infoPanel").innerHTML=html+'<div class="row"><button 
  $("info").classList.remove("hidden")}
 function help(){
  let rows="";for(const k in ORES)rows+="<tr><td>"+ORES[k].e+" "+ORES[k].n+"</td><td>"+ORES[k].v+"💰</td><td>міцність "+ORES[k].hp+"</td></tr>";
- showInfo("<h2>📖 Довідник мінера</h2><table><tr><th>Руда</th><th>Ціна</th><th>Копання</th></tr>"+rows+"</table>"+
+ showInfo("<h2>📖 Довідник шахтара</h2><table><tr><th>Руда</th><th>Ціна</th><th>Копання</th></tr>"+rows+"</table>"+
  "<p>Глибше — цінніше й твердіше. Енергія витрачається на копання й рух, нижче 90 м — ще й від тиску глибини. Рюкзак повний — руда лишається в стіні.</p>"+
  "<p>🌋 Лава −18❤️ · 💧 вода їсть енергію · 💨 газ вибухає поруч · 🪨 обвали падають у порожнини · 🦇 кажани кусають, бий їх рухом у їхній бік.</p>"+
  "<p>Керування: WASD/стрілки, Space — динаміт 3×3, T — мотузка додому, Esc/P — пауза. Телефон: кнопки й свайпи.</p>"+
