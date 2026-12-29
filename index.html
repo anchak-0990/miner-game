@@ -140,7 +140,7 @@ function loseCargo(frac){
 function sellAll(){
  const v=cargoValue();if(v>0){S.meta.money+=v;S.meta.totalEarned+=v;S.d.inv={};S.d.cargo=0;
   msg("💰 Продано руди на "+v+" монет!");beep(990,.15,"triangle",.15)}
- S.d.hp=100;S.d.energy=maxEnergy(S.meta);checkAch();save();
+ S.d.hp=Math.max(S.d.hp,100);S.d.energy=Math.max(S.d.energy,maxEnergy(S.meta));checkAch();save();
 }
 function rescue(alive){
  const lost=loseCargo(alive?.3:.5);
@@ -232,29 +232,47 @@ function rope(){
  S.d.ropes--;S.d.x=14;S.d.y=1;msg("🪢 Мотузка витягла тебе на поверхню!");beep(740,.2,"triangle",.14);afterTurn();
 }
 function price(key){const u=UP[key],l=S.meta.up[key];return Math.round(u.base*Math.pow(1.85,l))}
+function fmtGain(g){const r=Math.round(g*100)/100;return Number.isInteger(r)?r:r.toFixed(2).replace(/0$/,"")}
+function healGain(){return{hp:Math.max(0,100-S.d.hp),en:Math.max(0,maxEnergy(S.meta)-S.d.energy)}}
 function buy(key){
  if(key==="dyn"||key==="rope"||key==="heal"){
   const cost=key==="dyn"?45:key==="rope"?60:35;
-  if(S.meta.money<cost){msg("Не вистачає монет.");return}
+  if(key==="heal"){
+   const g=healGain();
+   if(g.hp<=0&&g.en<=0){msg("❤️ Повні здоров’я й енергія — лікування не потрібне, монети не списано.");render();return}
+   if(S.meta.money<cost){msg("Не вистачає монет: треба "+cost);return}
+   S.meta.money-=cost;
+   S.d.hp=Math.max(S.d.hp,100);S.d.energy=Math.max(S.d.energy,maxEnergy(S.meta));
+   const parts=[];if(g.hp>0)parts.push("+"+fmtGain(g.hp)+" ❤️");if(g.en>0)parts.push("+"+fmtGain(g.en)+" ⚡");
+   msg("❤️ Лікування й відпочинок: "+parts.join(", ")+" за "+cost+" монет.");
+   beep(990,.12,"triangle",.13);save();render();return;
+  }
+  if(S.meta.money<cost){msg("Не вистачає монет: треба "+cost);return}
   S.meta.money-=cost;
-  if(key==="dyn")S.d.dyn++;else if(key==="rope")S.d.ropes++;else{S.d.hp=100;S.d.energy=maxEnergy(S.meta)}
+  if(key==="dyn"){S.d.dyn++;msg("🧨 Динаміт +1 (зараз "+S.d.dyn+") за "+cost+" монет.")}
+  else{S.d.ropes++;msg("🪢 Мотузка +1 (зараз "+S.d.ropes+") за "+cost+" монет.")}
   beep(990,.12,"triangle",.13);save();render();return;
  }
- const l=S.meta.up[key];if(l>=UP[key].max)return;
+ if(!UP[key])return;
+ const l=S.meta.up[key];
+ if(l>=UP[key].max){msg(UP[key].n+" — МАКС, монети не списано.");render();return}
  const c=price(key);if(S.meta.money<c){msg("Не вистачає монет: треба "+c);return}
  S.meta.money-=c;S.meta.up[key]++;
- if(key==="energy")S.d.energy=maxEnergy(S.meta);
+ if(key==="energy")S.d.energy=Math.max(S.d.energy,maxEnergy(S.meta));
  msg(UP[key].n+" → рівень "+S.meta.up[key]);beep(880,.15,"triangle",.14);save();render();
 }
 function renderShop(){
  const onSurface=S&&S.d.y<=1;$("shop").style.display=onSurface?"block":"none";if(!onSurface)return;
  let h="";
  for(const k in UP){const l=S.meta.up[k],max=l>=UP[k].max;
-  h+='<button data-buy="'+k+'" '+(max||S.meta.money<price(k)?"disabled":"")+'>'+UP[k].n+"<br>рівень "+l+"/"+UP[k].max+
+  h+='<button data-buy="'+k+'" '+(max||S.meta.money<price(k)?"disabled":"")+'>'+UP[k].n+"<br>рівень "+Math.min(l,UP[k].max)+"/"+UP[k].max+
   (max?" — <b>МАКС</b>":"<br>"+UP[k].desc(l+1)+"<br>💰 "+price(k))+"</button>"}
  h+='<button data-buy="dyn" '+(S.meta.money<45?"disabled":"")+'>🧨 Динаміт (зараз '+S.d.dyn+')<br>вибух 3×3, руда збирається<br>💰 45</button>';
  h+='<button data-buy="rope" '+(S.meta.money<60?"disabled":"")+'>🪢 Мотузка додому (зараз '+S.d.ropes+')<br>миттєве повернення з вантажем<br>💰 60</button>';
- h+='<button data-buy="heal" '+(S.meta.money<35?"disabled":"")+'>❤️ Лікування й відпочинок<br>повне здоров’я та енергія<br>💰 35</button>';
+ const g=healGain();
+ if(g.hp<=0&&g.en<=0)h+='<button data-buy="heal" disabled>❤️ Лікування й відпочинок<br>Повні здоров’я й енергія</button>';
+ else{const parts=[];if(g.hp>0)parts.push("+"+fmtGain(g.hp)+" ❤️");if(g.en>0)parts.push("+"+fmtGain(g.en)+" ⚡");
+  h+='<button data-buy="heal" '+(S.meta.money<35?"disabled":"")+'>❤️ Лікування й відпочинок<br>'+parts.join(" · ")+'<br>💰 35</button>'}
  $("shopGrid").innerHTML=h;
  document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
 }
@@ -349,7 +367,7 @@ function help(){
 function stats(){
  if(!S){showInfo("<h2>📊 Прокачки й цілі</h2><p>Спочатку почни гру.</p>");return}
  let h="<h2>📊 Прокачки й цілі</h2><p>💰 "+S.meta.money+" · рекорд глибини "+S.meta.bestDepth+" м · рекорд багатства "+S.meta.bestWealth+" · всього зароблено "+S.meta.totalEarned+"</p><table>";
- for(const k in UP)h+="<tr><td>"+UP[k].n+"</td><td>"+S.meta.up[k]+"/"+UP[k].max+(S.meta.up[k]>=UP[k].max?" МАКС":"")+"</td><td>"+UP[k].desc(S.meta.up[k])+"</td></tr>";
+ for(const k in UP)h+="<tr><td>"+UP[k].n+"</td><td>"+Math.min(S.meta.up[k],UP[k].max)+"/"+UP[k].max+(S.meta.up[k]>=UP[k].max?" МАКС":"")+"</td><td>"+UP[k].desc(S.meta.up[k])+"</td></tr>";
  h+="</table><p>🏆 Цілі: глибина 50/120/200 м, перший алмаз, заробити 1000 і 10000 монет.</p>"+
  "<p>Досягнень відкрито: "+Object.keys(S.meta.ach).length+"/6</p>"+
  '<p><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a></p>';
