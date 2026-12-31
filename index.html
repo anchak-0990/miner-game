@@ -3,41 +3,76 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ШАХТАР — Anchak Games</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;background:#120b06;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
-#wrap{max-width:980px;margin:0 auto;padding:8px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#120b06;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#wrap{max-width:980px;margin:0 auto;padding:8px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:6px}
+header,#hud,#msg,#pad,#keysHelp{flex:none}
 header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-h1{margin:4px 0;font-size:clamp(28px,6vw,48px);letter-spacing:1px;color:#ffd21f;text-shadow:3px 3px 0 #b33,6px 6px 0 #000}
+h1{margin:0;font-size:clamp(28px,6vw,48px);letter-spacing:1px;color:#ffd21f;text-shadow:3px 3px 0 #b33,6px 6px 0 #000}
 a.catalog{color:#fff;background:#243b8f;border:2px solid #ffd21f;border-radius:12px;padding:8px 12px;text-decoration:none;font-weight:700}
 button{font:inherit;font-weight:700;border-radius:12px;border:2px solid #ffd21f;background:#3a2410;color:#fff;padding:9px 12px;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}button:active{transform:scale(.97)}
-#hud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#hud{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 .chip{background:#241407;border:1px solid #8a5a1d;border-radius:999px;padding:5px 10px;font-size:14px}
 .bar{height:10px;background:#331b08;border-radius:99px;overflow:hidden;border:1px solid #8a5a1d;min-width:110px;display:inline-block;vertical-align:middle}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffd21f)}
 #hpbar i{background:linear-gradient(90deg,#e33,#ff8a5c)}
-#gamebox{position:relative;background:#000;border:3px solid #8a5a1d;border-radius:16px;overflow:hidden}
-canvas{display:block;width:100%;height:min(62vh,560px);touch-action:none}
-#msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.72);border:1px solid #ffd21f;border-radius:12px;padding:6px 12px;font-weight:700;pointer-events:none;max-width:94%;text-align:center}
+#gamebox{position:relative;flex:1 1 auto;min-height:0;background:#000;border:3px solid #8a5a1d;border-radius:16px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{background:rgba(0,0,0,.72);border:1px solid #ffd21f;border-radius:12px;padding:5px 12px;font-weight:700;text-align:center;min-height:32px;display:flex;align-items:center;justify-content:center}
 .overlay{position:absolute;inset:0;background:rgba(10,5,2,.92);display:flex;align-items:center;justify-content:center;padding:14px;z-index:5}
 .panel{max-width:640px;width:100%;max-height:94%;overflow:auto;background:#241407;border:3px solid #ffd21f;border-radius:18px;padding:18px;text-align:center}
 .panel h2{margin:4px 0 10px;color:#ffd21f}.panel p{line-height:1.45}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .big{font-size:20px;padding:13px 22px;background:linear-gradient(180deg,#ff9d1a,#e33)}
-#shop{display:none;background:#1d2b12;border:2px solid #7ac74f;border-radius:16px;padding:10px;margin:8px 0}
+#shop{display:none;flex:0 1 auto;max-height:34dvh;overflow:auto;background:#1d2b12;border:2px solid #7ac74f;border-radius:16px;padding:10px;margin:0}
 #shop h2{margin:2px 0 8px;color:#b6ff7a}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .shopgrid button{text-align:left;line-height:1.35}
-#pad{display:grid;grid-template-columns:64px 64px 64px;gap:6px;justify-content:center;margin:10px 0}
-#pad button{height:56px;font-size:22px;padding:0}
+#pad{display:grid;grid-template-columns:64px 64px 64px;gap:6px;justify-content:center;margin:0}
+#pad button{height:52px;font-size:22px;padding:0}
+#keysHelp{margin:0;text-align:center}
 .hidden{display:none!important}
 table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;padding:5px 9px}
 .small{font-size:13px;opacity:.9}
+@media(max-width:560px){
+ #wrap{padding:6px;gap:5px}
+ h1{font-size:24px}
+ a.catalog{padding:6px 8px;font-size:13px}
+ header button{padding:7px 9px}
+ .chip{font-size:12px;padding:4px 8px}
+ .bar{min-width:56px}
+ #msg{font-size:14px;min-height:30px;padding:4px 8px}
+ .shopgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .shopgrid button{font-size:13px;padding:7px 8px}
+ #shop h2{font-size:17px}
+ #pad{grid-template-columns:repeat(3,58px);gap:5px}
+ #pad button{height:46px}
+ #keysHelp{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto minmax(0,1fr);
+  grid-template-areas:"head head" "hud hud" "msg msg" "shop pad" "game pad";padding:6px;gap:5px 8px}
+ header{grid-area:head}#hud{grid-area:hud}#msg{grid-area:msg}#shop{grid-area:shop;max-height:30dvh}
+ #gamebox{grid-area:game}#pad{grid-area:pad;align-self:center;grid-template-columns:repeat(3,54px);gap:5px}
+ #pad button{height:48px}
+ #keysHelp{display:none}
+ h1{font-size:24px}
+ a.catalog{padding:6px 8px;font-size:13px}
+ header button{padding:7px 9px}
+ .chip{font-size:12px;padding:4px 8px}
+ .bar{min-width:56px}
+ #msg{font-size:14px;min-height:30px;padding:4px 8px}
+ .shopgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .shopgrid button{font-size:13px;padding:7px 8px}
+ #shop h2{font-size:17px}
+}
 </style></head><body><div id="wrap">
 <header><h1>⛏️ ШАХТАР</h1><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a>
 <div><button id="soundBtn">🔊</button> <button id="pauseBtn">⏸ Пауза</button></div></header>
 <div id="hud"></div>
 <div id="shop"><h2>🏠 Поверхня: продай руду й прокачайся</h2><div class="shopgrid" id="shopGrid"></div>
 <p class="small">Спускайся вниз через шахту. Повернення на поверхню автоматично продає весь вантаж. Не встигнеш — рятувальники заберуть частину руди.</p></div>
-<div id="gamebox"><canvas id="cv" width="900" height="560"></canvas><div id="msg"></div>
+<div id="msg">⛏️ Копай вниз, повертайся на поверхню продати руду.</div>
+<div id="gamebox"><canvas id="cv" width="900" height="560"></canvas>
 <div class="overlay" id="menu"><div class="panel"><h2>⛏️ ШАХТАР</h2>
 <p>Копай дедалі глибше: вугілля й залізо біля поверхні, золото, смарагди, рубіни й алмази — у темній глибині. Слідкуй за енергією та рюкзаком і встигай повернутися продати руду.</p>
 <p>⚠️ Лава, вода, газ, обвали й кажани справді небезпечні. Динаміт руйнує 3×3, мотузка телепортує додому.</p>
@@ -51,7 +86,7 @@ table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;pa
 <button data-dir="-1,0">◀</button><button data-dir="0,1">▼</button><button data-dir="1,0">▶</button>
 <button id="dynBtn">🧨</button><button id="ropeBtn">🪢</button><button id="waitBtn">⏳</button>
 </div>
-<p class="small">Клавіші: WASD/стрілки — рух і копання, Space — динаміт, T — мотузка додому, Esc/P — пауза. На телефоні — кнопки або свайпи по шахті.</p>
+<p class="small" id="keysHelp">Клавіші: WASD/стрілки — рух і копання, Space — динаміт, T — мотузка додому, Esc/P — пауза. На телефоні — кнопки або свайпи по шахті.</p>
 </div>
 <script>
 "use strict";
@@ -289,11 +324,20 @@ function render(){
   '<span class="chip">💾 Збережено</span>';
  renderShop();draw();
 }
+function fitCanvas(){
+ const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ const nw=Math.round(cw*dpr),nh=Math.round(ch*dpr);
+ if(cv.width!==nw||cv.height!==nh){cv.width=nw;cv.height=nh}
+}
+addEventListener("resize",()=>{fitCanvas();if(S)draw()});
+addEventListener("orientationchange",()=>setTimeout(()=>{fitCanvas();if(S)draw()},60));
 function draw(){
  if(!S)return;
- const w=cv.width,h=cv.height,cell=34;
+ fitCanvas();
+ const w=cv.width,h=cv.height,u=w/(cv.clientWidth||w),cell=34*u;
  ctx.save();ctx.fillStyle="#0b0603";ctx.fillRect(0,0,w,h);
- if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake*=.85;if(shake<.4)shake=0}
+ if(shake>0){ctx.translate(rnd(-shake,shake)*u,rnd(-shake,shake)*u);shake*=.85;if(shake<.4)shake=0}
  const camX=S.d.x*cell-w/2+cell/2,camY=S.d.y*cell-h/2+cell/2;
  const lamp=4+S.meta.up.lamp*1.4;
  const x0=Math.max(0,Math.floor(camX/cell)),x1=Math.min(W-1,Math.ceil((camX+w)/cell));
@@ -303,7 +347,7 @@ function draw(){
   const dist=Math.hypot(x-S.d.x,y-S.d.y);
   const dark=S.d.y>18?Math.max(0,1-dist/lamp):1;
   if(y<2){ctx.fillStyle="#7ec8ff";ctx.fillRect(px,py,cell,cell);
-   if(y===1){ctx.fillStyle="#3f9e4d";ctx.fillRect(px,py+cell-10,cell,10)}continue}
+   if(y===1){ctx.fillStyle="#3f9e4d";ctx.fillRect(px,py+cell-10*u,cell,10*u)}continue}
   let c="#000";
   if(tl.t==="empty")c="#17100a";else if(tl.t==="dirt")c=y>100?"#4a2c17":"#6b4423";
   else if(tl.t==="stone")c=y>120?"#333842":"#5a5f6a";else if(tl.t==="bedrock")c="#15151c";
@@ -312,9 +356,9 @@ function draw(){
   else if(ORES[tl.t])c="#555b66";
   ctx.fillStyle=c;ctx.fillRect(px,py,cell,cell);
   ctx.strokeStyle="rgba(0,0,0,.35)";ctx.strokeRect(px+.5,py+.5,cell-1,cell-1);
-  ctx.font="20px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
-  if(ORES[tl.t]){ctx.fillStyle=ORES[tl.t].c;ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,8,0,7);ctx.fill();
-   ctx.fillStyle="#fff";ctx.font="11px system-ui";ctx.fillText(ORES[tl.t].e,px+cell/2,py+cell/2)}
+  ctx.font=(20*u)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+  if(ORES[tl.t]){ctx.fillStyle=ORES[tl.t].c;ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,8*u,0,7);ctx.fill();
+   ctx.fillStyle="#fff";ctx.font=(11*u)+"px system-ui";ctx.fillText(ORES[tl.t].e,px+cell/2,py+cell/2)}
   else if(tl.t==="lava")ctx.fillText("🌋",px+cell/2,py+cell/2);
   else if(tl.t==="water")ctx.fillText("💧",px+cell/2,py+cell/2);
   else if(tl.t==="gas")ctx.fillText("💨",px+cell/2,py+cell/2);
@@ -322,19 +366,19 @@ function draw(){
   if(dark<1){ctx.fillStyle="rgba(0,0,0,"+(1-dark*.92)+")";ctx.fillRect(px,py,cell,cell)}
  }
  // кажани
- ctx.font="24px system-ui";ctx.textAlign="center";
+ ctx.font=(24*u)+"px system-ui";ctx.textAlign="center";
  for(const b of S.d.bats)ctx.fillText("🦇",b.x*cell-camX+cell/2,b.y*cell-camY+cell/2);
  // гравець
  const px=S.d.x*cell-camX,py=S.d.y*cell-camY;
  ctx.fillStyle="rgba(255,210,31,.20)";ctx.beginPath();ctx.arc(px+cell/2,py+cell/2,cell*lamp*.55,0,7);ctx.fill();
- ctx.font="30px system-ui";ctx.fillText("⛏️",px+cell/2,py+cell/2-4);
- ctx.font="24px system-ui";ctx.fillText("🧑",px+cell/2,py+cell/2+8);
+ ctx.font=(30*u)+"px system-ui";ctx.fillText("⛏️",px+cell/2,py+cell/2-4*u);
+ ctx.font=(24*u)+"px system-ui";ctx.fillText("🧑",px+cell/2,py+cell/2+8*u);
  // частинки й написи
  particles=particles.filter(p=>p.life>0);
  for(const p of particles){p.life-=.03;p.x+=p.vx*.06;p.y+=p.vy*.06;p.vy+=.08;
-  ctx.fillStyle=p.c;ctx.fillRect(p.x*cell-camX,p.y*cell-camY,5,5)}
+  ctx.fillStyle=p.c;ctx.fillRect(p.x*cell-camX,p.y*cell-camY,5*u,5*u)}
  floaters=floaters.filter(f=>f.life>0);
- ctx.font="bold 15px system-ui";
+ ctx.font="bold "+(15*u)+"px system-ui";
  for(const f of floaters){f.life-=.02;f.y-=.02;ctx.fillStyle=f.c;
   ctx.fillText(f.t,f.x*cell-camX+cell/2,f.y*cell-camY)}
  ctx.restore();
@@ -395,5 +439,5 @@ cv.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.
  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
  if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);else move(0,Math.sign(dy))},{passive:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
-S=load();showMenu();if(S)render();
+fitCanvas();S=load();showMenu();if(S)render();
 </script></body></html>
