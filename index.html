@@ -28,7 +28,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .shopgrid button{text-align:left;line-height:1.35}
 #pad{display:grid;grid-template-columns:64px 64px 64px;gap:6px;justify-content:center;margin:0}
-#pad button{height:52px;font-size:22px;padding:0}
+#pad button{height:52px;font-size:22px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #keysHelp{margin:0;text-align:center}
 .hidden{display:none!important}
 table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;padding:5px 9px}
@@ -75,7 +75,7 @@ table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;pa
 <div id="gamebox"><canvas id="cv" width="900" height="560"></canvas>
 <div class="overlay" id="menu"><div class="panel"><h2>⛏️ ШАХТАР</h2>
 <p>Копай дедалі глибше: вугілля й залізо біля поверхні, золото, смарагди, рубіни й алмази — у темній глибині. Слідкуй за енергією та рюкзаком і встигай повернутися продати руду.</p>
-<p>⚠️ Лава, вода, газ, обвали й кажани справді небезпечні. Динаміт руйнує 3×3, мотузка телепортує додому.</p>
+<p>⚠️ Лава, вода, газ, обвали й кажани справді небезпечні. Динаміт руйнує 3×3, мотузка телепортує додому. Коли жила майже вичерпається або дійдеш до дна, на поверхні відкриється нова, багатша шахта — прокачки й монети збережуться.</p>
 <div class="row" id="menuBtns"></div>
 <div class="row"><button id="helpBtn">📖 Довідник</button><button id="statsBtn">📊 Прокачки й цілі</button></div>
 <p class="small" id="saveInfo"></p></div></div>
@@ -86,7 +86,7 @@ table{margin:8px auto;border-collapse:collapse}td,th{border:1px solid #8a5a1d;pa
 <button data-dir="-1,0">◀</button><button data-dir="0,1">▼</button><button data-dir="1,0">▶</button>
 <button id="dynBtn">🧨</button><button id="ropeBtn">🪢</button><button id="waitBtn">⏳</button>
 </div>
-<p class="small" id="keysHelp">Клавіші: WASD/стрілки — рух і копання, Space — динаміт, T — мотузка додому, Esc/P — пауза. На телефоні — кнопки або свайпи по шахті.</p>
+<p class="small" id="keysHelp">Клавіші: WASD/стрілки — рух і копання, Space — динаміт, T — мотузка додому, Esc/P — пауза. На телефоні — кнопки (можна тримати) або свайпи по шахті. ⏳ на поверхні — відпочинок: +12 ❤️ і +18 ⚡.</p>
 </div>
 <script>
 "use strict";
@@ -101,7 +101,7 @@ const UP={
  pack:{n:"🎒 Рюкзак",max:6,base:50,desc:l=>"місткість "+(10+l*8)+" руд"},
  lamp:{n:"🔦 Ліхтар",max:5,base:55,desc:l=>"радіус світла "+(4+l*1.4).toFixed(1)},
  energy:{n:"⚡ Енергія",max:6,base:55,desc:l=>"макс. енергія "+(120+l*45)},
- armor:{n:"🛡️ Броня",max:5,base:70,desc:l=>"захист "+(l*12)+"%"},
+ armor:{n:"🛡️ Броня",max:5,base:70,desc:l=>"захист "+Math.min(72,l*12)+"%"},
 };
 let S=null,shake=0,particles=[],floaters=[],msgT=0;
 let soundOn=true;try{soundOn=localStorage.getItem("minerSound")!=="0"}catch(e){}
@@ -112,23 +112,26 @@ function beep(f,d=.09,type="square",g=.12){if(!soundOn)return;const a=audio();if
 function noise(d=.25,g=.2){if(!soundOn)return;const a=audio();if(!a)return;try{const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource(),v=a.createGain();s.buffer=b;v.gain.value=g;s.connect(v).connect(a.destination);s.start()}catch(e){}}
 const $=id=>document.getElementById(id),cv=$("cv"),ctx=cv.getContext("2d");
 function rnd(a,b){return a+Math.random()*(b-a)} function ri(a,b){return Math.floor(rnd(a,b+1))}
-function newGrid(){
+function newGrid(shaft){
+ shaft=shaft||1;const rich=1+Math.min(.6,(shaft-1)*.12),hb=Math.min(4,Math.floor((shaft-1)/2));
  const g=[];
  for(let y=0;y<H;y++){g[y]=[];for(let x=0;x<W;x++){
   if(x===0||x===W-1||y===H-1){g[y][x]={t:"bedrock"};continue}
   if(y<2){g[y][x]={t:"empty"};continue}
   const d=y/H;let t=Math.random()<.28+d*.45?"stone":"dirt";
   const r=Math.random();
-  const p={coal:.055,iron:.028+d*.03,silver:y>35?.012+d*.025:0,gold:y>65?.006+d*.022:0,
-   emerald:y>105?.003+d*.014:0,ruby:y>140?.002+d*.010:0,diamond:y>165?.0015+d*.008:0};
+  const sh=(shaft-1)*3;
+  const p={coal:.055,iron:.028+d*.03,silver:y>Math.max(18,35-sh)?.012+d*.025:0,gold:y>Math.max(40,65-sh)?.006+d*.022:0,
+   emerald:y>Math.max(70,105-sh)?.003+d*.014:0,ruby:y>Math.max(100,140-sh)?.002+d*.010:0,diamond:y>Math.max(125,165-sh)?.0015+d*.008:0};
+  for(const k in p)p[k]*=rich;
   let acc=0;for(const k in p){acc+=p[k];if(r<acc){t=k;break}}
   if(t==="dirt"||t==="stone"){
-   if(y>55&&Math.random()<.006+d*.012)t="lava";
+   if(y>55&&Math.random()<.006+d*.012+Math.min(.01,(shaft-1)*.002))t="lava";
    else if(y>25&&Math.random()<.008)t="water";
-   else if(y>45&&Math.random()<.007)t="gas";
+   else if(y>45&&Math.random()<.007+Math.min(.006,(shaft-1)*.0015))t="gas";
    else if(Math.random()<.0025)t="chest";
   }
-  g[y][x]={t,hp:ORES[t]?ORES[t].hp:(TILEHP[t]||0)};
+  g[y][x]={t,hp:ORES[t]?ORES[t].hp+hb:(t==="stone"?TILEHP.stone+hb:(TILEHP[t]||0))};
  }}
  // печери: випадкові прогулянки, глибше частіше
  for(let i=0;i<70;i++){let x=ri(2,W-3),y=ri(8,H-8);const len=ri(6,26);
@@ -139,10 +142,36 @@ function newGrid(){
  g[6][13]={t:"coal",hp:3};g[8][15]={t:"coal",hp:3};g[11][13]={t:"iron",hp:5};
  return g;
 }
-function freshMeta(){return{money:0,up:{pick:0,pack:0,lamp:0,energy:0,armor:0},bestDepth:0,bestWealth:0,totalEarned:0,ach:{}}}
-function newDescent(meta){return{grid:newGrid(),x:14,y:1,hp:100,energy:maxEnergy(meta),inv:{},cargo:0,dyn:1,ropes:1,bats:[],depth:0,turns:0}}
+function freshMeta(){return{money:0,shaft:1,up:{pick:0,pack:0,lamp:0,energy:0,armor:0},bestDepth:0,bestWealth:0,totalEarned:0,ach:{}}}
+function valueMul(){return 1+Math.min(1,((S&&S.meta.shaft||1)-1)*.15)}
+function countOre(g){let n=0;for(const row of g)for(const tl of row)if(ORES[tl.t])n++;return n}
+function ensureState(){if(!S)return;S.meta.shaft=S.meta.shaft||1;S.meta.ach=S.meta.ach||{};if(S.d.oreLeft==null){S.d.oreLeft=countOre(S.d.grid);S.d.oreTotal=Math.max(S.d.oreLeft,1)}checkShaftUnlock(false)}
+function newDescent(meta){const grid=newGrid(meta.shaft||1),ore=countOre(grid);return{grid,x:14,y:1,hp:100,energy:maxEnergy(meta),inv:{},cargo:0,dyn:1,ropes:1,bats:[],depth:0,turns:0,oreLeft:ore,oreTotal:ore,shaftReady:false,shaftReason:""}}
 function maxEnergy(m){return 120+(m?m.up.energy:0)*45}
 function capacity(){return 10+S.meta.up.pack*8}
+function checkShaftUnlock(announce){
+ if(!S||S.d.shaftReady)return false;
+ const vein=S.d.oreLeft<=60||S.d.oreLeft<=S.d.oreTotal*.08;
+ const bottom=S.d.y>=214;
+ if(!vein&&!bottom)return false;
+ S.d.shaftReady=true;S.d.shaftReason=bottom&&!vein?"bottom":"vein";
+ if(announce){msg(bottom&&!vein?"🏁 Ти дійшов до дна шахти! На поверхні відкрито глибший горизонт — нова шахта №"+((S.meta.shaft||1)+1)+"."
+   :"⛏️ Жила майже вичерпана (руди лишилося "+S.d.oreLeft+"). Геологи знайшли нову жилу: на поверхні відкрито шахту №"+((S.meta.shaft||1)+1)+".");
+  beep(784,.2,"triangle",.16);setTimeout(()=>beep(1046,.25,"triangle",.16),140)}
+ return true;
+}
+function nextShaft(){
+ if(!S||S.d.y>1||!S.d.shaftReady)return;
+ sellAll();
+ const keep={hp:S.d.hp,energy:S.d.energy,dyn:S.d.dyn,ropes:S.d.ropes};
+ S.meta.shaft=(S.meta.shaft||1)+1;
+ S.d=newDescent(S.meta);
+ S.d.hp=keep.hp;S.d.energy=Math.min(keep.energy,maxEnergy(S.meta));S.d.dyn=keep.dyn;S.d.ropes=keep.ropes;
+ if(S.meta.shaft>=2)ach("shaft2","Друга шахта");if(S.meta.shaft>=5)ach("shaft5","П'ята шахта");
+ msg("⛏️ Нова шахта №"+S.meta.shaft+"! Руди багатші (ціни ×"+valueMul().toFixed(2)+"), порода твердіша, у магазині відкрито нові рівні прокачок. Монети й спорядження збережено.");
+ beep(659,.18,"triangle",.15);setTimeout(()=>beep(988,.22,"triangle",.15),130);
+ save();render();
+}
 function startNew(keepMeta){
  const meta=keepMeta&&S?S.meta:freshMeta();
  S={meta,d:newDescent(meta),started:true};
@@ -150,7 +179,7 @@ function startNew(keepMeta){
 }
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&s.meta&&s.d&&s.d.grid)return s}catch(e){}return null}
-function cargoValue(){let v=0;for(const k in S.d.inv)v+=S.d.inv[k]*ORES[k].v;return v}
+function cargoValue(){let v=0;for(const k in S.d.inv)v+=S.d.inv[k]*ORES[k].v;return Math.round(v*valueMul())}
 function msg(t){$("msg").textContent=t;msgT=Date.now()}
 function floater(x,y,t,c){floaters.push({x,y,t,c:c||"#ffd21f",life:1})}
 function burst(x,y,c,n){for(let i=0;i<(n||10);i++)particles.push({x,y,vx:rnd(-2,2),vy:rnd(-2.5,.5),life:rnd(.3,.8),c})}
@@ -163,7 +192,7 @@ function checkAch(){
 }
 function tile(x,y){return S.d.grid[y]&&S.d.grid[y][x]}
 function damage(amount,why){
- const red=1-S.meta.up.armor*.12;amount=Math.max(1,Math.round(amount*red));
+ const red=1-Math.min(.72,S.meta.up.armor*.12);amount=Math.max(1,Math.round(amount*red));
  S.d.hp-=amount;shake=Math.max(shake,6);beep(110,.2,"sawtooth",.16);
  msg(why+" −"+amount+" ❤️");floater(S.d.x,S.d.y,"−"+amount+"❤️","#ff6b6b");
  if(S.d.hp<=0)rescue(false);
@@ -175,7 +204,7 @@ function loseCargo(frac){
 function sellAll(){
  const v=cargoValue();if(v>0){S.meta.money+=v;S.meta.totalEarned+=v;S.d.inv={};S.d.cargo=0;
   msg("💰 Продано руди на "+v+" монет!");beep(990,.15,"triangle",.15)}
- S.d.hp=Math.max(S.d.hp,100);S.d.energy=Math.max(S.d.energy,maxEnergy(S.meta));checkAch();save();
+ checkAch();save();
 }
 function rescue(alive){
  const lost=loseCargo(alive?.3:.5);
@@ -187,15 +216,16 @@ function rescue(alive){
 function collect(t,x,y){
  if(S.d.cargo>=capacity()){msg("🎒 Рюкзак повний! Повертайся на поверхню.");beep(180,.15);return false}
  S.d.inv[t]=(S.d.inv[t]||0)+1;S.d.cargo++;
- floater(x,y,ORES[t].e+" "+ORES[t].n+" "+ORES[t].v+"💰",ORES[t].c);beep(660+Math.random()*220,.08,"triangle",.12);
+ floater(x,y,ORES[t].e+" "+ORES[t].n+" "+Math.round(ORES[t].v*valueMul())+"💰",ORES[t].c);beep(660+Math.random()*220,.08,"triangle",.12);
  checkAch();return true;
 }
 function breakTile(x,y,byDyn){
  const tl=tile(x,y);if(!tl||tl.t==="bedrock"||tl.t==="empty")return;
  const t=tl.t;
  if(ORES[t]&&!byDyn&&!collect(t,x,y))return; // рюкзак повний — руда лишається
- if(ORES[t]&&byDyn&&S.d.cargo<capacity())collect(t,x,y);
- if(t==="chest"){const g=ri(60,180)+S.d.y*2;S.meta.money+=g;S.meta.totalEarned+=g;msg("🎁 Скарб у печері: +"+g+" монет!");beep(1175,.25,"triangle",.16)}
+ if(ORES[t]&&byDyn&&S.d.cargo>=capacity()){tl.hp=1;floater(x,y,"🎒 повний — руда вціліла","#ffb347");return}
+ if(ORES[t]){S.d.oreLeft=Math.max(0,(S.d.oreLeft||0)-1);if(S.d.cargo<capacity())collect(t,x,y)}
+ if(t==="chest"){const g=Math.round((ri(60,180)+S.d.y*2)*valueMul());S.meta.money+=g;S.meta.totalEarned+=g;msg("🎁 Скарб у печері: +"+g+" монет!");beep(1175,.25,"triangle",.16)}
  if(t==="gas"){S.d.grid[y][x]={t:"empty"};burst(x,y,"#9fe870",18);noise(.3,.2);shake=8;
   if(Math.abs(x-S.d.x)+Math.abs(y-S.d.y)<=2)damage(16,"💨 Газовий вибух!");else msg("💨 Газова кишеня вибухнула!");return}
  S.d.grid[y][x]={t:"empty"};burst(x,y,ORES[t]?ORES[t].c:"#8a5a2b",12);
@@ -227,7 +257,7 @@ function afterTurn(){
  S.meta.bestDepth=Math.max(S.meta.bestDepth,S.d.y);
  S.meta.bestWealth=Math.max(S.meta.bestWealth,S.meta.money+cargoValue());
  if(S.d.y>90)S.d.energy-=.25; // тиск глибини
- spawnBats();batsTurn();checkAch();
+ spawnBats();batsTurn();checkAch();checkShaftUnlock(true);
  if(S.d.y<=1)sellAll();
  if(S.d.energy<=0&&S.d.y>1){rescue(true);return}
  save();render();
@@ -266,10 +296,12 @@ function rope(){
  if(S.d.y<=1){msg("Ти вже на поверхні.");return}
  S.d.ropes--;S.d.x=14;S.d.y=1;msg("🪢 Мотузка витягла тебе на поверхню!");beep(740,.2,"triangle",.14);afterTurn();
 }
+function upMax(k){return UP[k].max+(k==="armor"?Math.min(1,(S.meta.shaft||1)-1):Math.min(4,(S.meta.shaft||1)-1))}
 function price(key){const u=UP[key],l=S.meta.up[key];return Math.round(u.base*Math.pow(1.85,l))}
 function fmtGain(g){const r=Math.round(g*100)/100;return Number.isInteger(r)?r:r.toFixed(2).replace(/0$/,"")}
 function healGain(){return{hp:Math.max(0,100-S.d.hp),en:Math.max(0,maxEnergy(S.meta)-S.d.energy)}}
 function buy(key){
+ if(key==="shaft"){nextShaft();return}
  if(key==="dyn"||key==="rope"||key==="heal"){
   const cost=key==="dyn"?45:key==="rope"?60:35;
   if(key==="heal"){
@@ -290,7 +322,7 @@ function buy(key){
  }
  if(!UP[key])return;
  const l=S.meta.up[key];
- if(l>=UP[key].max){msg(UP[key].n+" — МАКС, монети не списано.");render();return}
+ if(l>=upMax(key)){msg(UP[key].n+" — МАКС для шахти №"+(S.meta.shaft||1)+", монети не списано.");render();return}
  const c=price(key);if(S.meta.money<c){msg("Не вистачає монет: треба "+c);return}
  S.meta.money-=c;S.meta.up[key]++;
  if(key==="energy")S.d.energy=Math.max(S.d.energy,maxEnergy(S.meta));
@@ -299,8 +331,11 @@ function buy(key){
 function renderShop(){
  const onSurface=S&&S.d.y<=1;$("shop").style.display=onSurface?"block":"none";if(!onSurface)return;
  let h="";
- for(const k in UP){const l=S.meta.up[k],max=l>=UP[k].max;
-  h+='<button data-buy="'+k+'" '+(max||S.meta.money<price(k)?"disabled":"")+'>'+UP[k].n+"<br>рівень "+Math.min(l,UP[k].max)+"/"+UP[k].max+
+ if(S.d.shaftReady)h+='<button data-buy="shaft" style="grid-column:1/-1;background:linear-gradient(180deg,#7a4d00,#4a2c00);font-size:16px">⛏️ НОВА ШАХТА №'+((S.meta.shaft||1)+1)+
+  (S.d.shaftReason==="bottom"?" — глибший горизонт під дном цієї шахти":" — нова жила, бо ця майже вичерпана (руди лишилося "+S.d.oreLeft+")")+
+  '<br>Руди багатші: ціни ×'+(1+Math.min(1,(S.meta.shaft||1)*.15)).toFixed(2)+', порода твердіша й небезпечніша. Прокачки, монети, динаміт і мотузки зберігаються, а в магазині відкриються нові рівні прокачок.</button>';
+ for(const k in UP){const l=S.meta.up[k],mx=upMax(k),max=l>=mx;
+  h+='<button data-buy="'+k+'" '+(max||S.meta.money<price(k)?"disabled":"")+'>'+UP[k].n+"<br>рівень "+Math.min(l,mx)+"/"+mx+
   (max?" — <b>МАКС</b>":"<br>"+UP[k].desc(l+1)+"<br>💰 "+price(k))+"</button>"}
  h+='<button data-buy="dyn" '+(S.meta.money<45?"disabled":"")+'>🧨 Динаміт (зараз '+S.d.dyn+')<br>вибух 3×3, руда збирається<br>💰 45</button>';
  h+='<button data-buy="rope" '+(S.meta.money<60?"disabled":"")+'>🪢 Мотузка додому (зараз '+S.d.ropes+')<br>миттєве повернення з вантажем<br>💰 60</button>';
@@ -321,6 +356,7 @@ function render(){
   '<span class="chip">❤️ <span class="bar" id="hpbar"><i style="width:'+Math.max(0,S.d.hp)+'%"></i></span> '+Math.ceil(S.d.hp)+'</span>'+
   '<span class="chip">⚡ <span class="bar"><i style="width:'+(100*e/em)+'%"></i></span> '+Math.ceil(e)+"/"+em+'</span>'+
   '<span class="chip">🧨 '+S.d.dyn+' · 🪢 '+S.d.ropes+'</span>'+
+  '<span class="chip">⛏️ Шахта №'+(S.meta.shaft||1)+' · руди в стінах: '+S.d.oreLeft+(S.d.shaftReady?' · 🏁 нова шахта на поверхні':'')+'</span>'+
   '<span class="chip">💾 Збережено</span>';
  renderShop();draw();
 }
@@ -394,26 +430,26 @@ function showMenu(){
   '<button class="big" id="playBtn">▶ ГРАТИ</button>';
  $("saveInfo").textContent=saved?
   "💾 Збережена гра: глибина "+saved.d.y+" м, монет "+saved.meta.money+", рекорд глибини "+saved.meta.bestDepth+" м.":"";
- if(saved){$("contBtn").onclick=()=>{S=saved;hideMenu();msg("↩ Продовжуємо спуск!");render()};
+ if(saved){$("contBtn").onclick=()=>{S=saved;ensureState();hideMenu();msg(S.d.shaftReady?"⛏️ Жила вичерпана — на поверхні чекає нова шахта №"+((S.meta.shaft||1)+1)+"!":"↩ Продовжуємо спуск!");render()};
   $("newBtn").onclick=()=>{if(confirm("Почати заново? Прогрес і прокачки скинуться.")){localStorage.removeItem(SAVE);S=null;startNew(false)}}}
  else $("playBtn").onclick=()=>startNew(false);
 }
 function showInfo(html){$("infoPanel").innerHTML=html+'<div class="row"><button onclick="document.getElementById(\'info\').classList.add(\'hidden\')">← Назад</button></div>';
  $("info").classList.remove("hidden")}
 function help(){
- let rows="";for(const k in ORES)rows+="<tr><td>"+ORES[k].e+" "+ORES[k].n+"</td><td>"+ORES[k].v+"💰</td><td>міцність "+ORES[k].hp+"</td></tr>";
+ let rows="";for(const k in ORES)rows+="<tr><td>"+ORES[k].e+" "+ORES[k].n+"</td><td>"+Math.round(ORES[k].v*(S?valueMul():1))+"💰</td><td>міцність "+ORES[k].hp+"</td></tr>";
  showInfo("<h2>📖 Довідник шахтара</h2><table><tr><th>Руда</th><th>Ціна</th><th>Копання</th></tr>"+rows+"</table>"+
  "<p>Глибше — цінніше й твердіше. Енергія витрачається на копання й рух, нижче 90 м — ще й від тиску глибини. Рюкзак повний — руда лишається в стіні.</p>"+
  "<p>🌋 Лава −18❤️ · 💧 вода їсть енергію · 💨 газ вибухає поруч · 🪨 обвали падають у порожнини · 🦇 кажани кусають, бий їх рухом у їхній бік.</p>"+
- "<p>Керування: WASD/стрілки, Space — динаміт 3×3, T — мотузка додому, Esc/P — пауза. Телефон: кнопки й свайпи.</p>"+
+ "<p>⛏️ Коли руди в стінах лишиться зовсім мало або дійдеш до дна, на поверхні відкриється нова шахта: руди багатші й дорожчі, порода твердіша. Прокачки й монети зберігаються, тож гра не закінчується на викопаній шахті.</p>"+"<p>🏠 На поверхні руда продається сама, а здоров’я й енергія самі не відновлюються: купи лікування в магазині або відпочивай кнопкою ⏳ (+12 ❤️, +18 ⚡).</p>"+"<p>Керування: WASD/стрілки, Space — динаміт 3×3, T — мотузка додому, Esc/P — пауза. Телефон: кнопки (можна тримати) й свайпи.</p>"+
  '<p><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a></p>');
 }
 function stats(){
  if(!S){showInfo("<h2>📊 Прокачки й цілі</h2><p>Спочатку почни гру.</p>");return}
  let h="<h2>📊 Прокачки й цілі</h2><p>💰 "+S.meta.money+" · рекорд глибини "+S.meta.bestDepth+" м · рекорд багатства "+S.meta.bestWealth+" · всього зароблено "+S.meta.totalEarned+"</p><table>";
- for(const k in UP)h+="<tr><td>"+UP[k].n+"</td><td>"+Math.min(S.meta.up[k],UP[k].max)+"/"+UP[k].max+(S.meta.up[k]>=UP[k].max?" МАКС":"")+"</td><td>"+UP[k].desc(S.meta.up[k])+"</td></tr>";
- h+="</table><p>🏆 Цілі: глибина 50/120/200 м, перший алмаз, заробити 1000 і 10000 монет.</p>"+
- "<p>Досягнень відкрито: "+Object.keys(S.meta.ach).length+"/6</p>"+
+ for(const k in UP)h+="<tr><td>"+UP[k].n+"</td><td>"+Math.min(S.meta.up[k],upMax(k))+"/"+upMax(k)+(S.meta.up[k]>=upMax(k)?" МАКС":"")+"</td><td>"+UP[k].desc(S.meta.up[k])+"</td></tr>";
+ h+="</table><p>⛏️ Шахта №"+(S.meta.shaft||1)+" · руди в стінах лишилося "+S.d.oreLeft+(S.d.shaftReady?" · 🏁 нова шахта чекає на поверхні":"")+"</p>"+"<p>🏆 Цілі: глибина 50/120/200 м, перший алмаз, заробити 1000 і 10000 монет, відкрити 2-гу й 5-ту шахти.</p>"+
+ "<p>Досягнень відкрито: "+Object.keys(S.meta.ach).length+"/8</p>"+
  '<p><a class="catalog" href="https://anchak-0990.github.io/anchak-games/">← До каталогу Anchak Games</a></p>';
  showInfo(h);
 }
@@ -422,9 +458,31 @@ $("pauseBtn").onclick=()=>{if(S)stats();else showMenu()};
 $("soundBtn").textContent=soundOn?"🔊":"🔇";
 $("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("minerSound",soundOn?"1":"0")}catch(e){}
  $("soundBtn").textContent=soundOn?"🔊":"🔇";if(soundOn)beep(880,.1)};
-document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.dir.split(",").map(Number);move(a,c)});
+document.querySelectorAll("[data-dir]").forEach(b=>{
+ const[a,c]=b.dataset.dir.split(",").map(Number);let holdT=null,repT=null;
+ const stop=()=>{clearTimeout(holdT);clearInterval(repT);holdT=repT=null};
+ b.addEventListener("pointerdown",e=>{e.preventDefault();move(a,c);
+  holdT=setTimeout(()=>{repT=setInterval(()=>move(a,c),140)},360)});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,stop));
+ b.addEventListener("contextmenu",e=>e.preventDefault());
+});
 $("dynBtn").onclick=dynamite;$("ropeBtn").onclick=rope;
-$("waitBtn").onclick=()=>{if(S){S.d.energy-=.2;afterTurn()}};
+function waitTurn(){
+ if(!S||!$("menu").classList.contains("hidden")||!$("info").classList.contains("hidden"))return;
+ if(S.d.y<=1){
+  const g=healGain();
+  if(g.hp<=0&&g.en<=0){msg("🏠 Ти вже повністю відпочив.");render();return}
+  S.d.hp=Math.min(100,S.d.hp+12);S.d.energy=Math.min(maxEnergy(S.meta),S.d.energy+18);
+  msg("⏳ Відпочинок на поверхні: +"+fmtGain(Math.min(12,g.hp))+" ❤️, +"+fmtGain(Math.min(18,g.en))+" ⚡");
+  beep(523,.12,"sine",.08);afterTurn();return;
+ }
+ S.d.energy-=.2;
+ const tl=tile(S.d.x,S.d.y);
+ if(tl&&tl.t==="lava")damage(18,"🌋 Лава!");
+ else if(tl&&tl.t==="water"){S.d.energy-=2;msg("💧 У воді енергія тане швидше.")}
+ afterTurn();
+}
+$("waitBtn").onclick=waitTurn;
 addEventListener("keydown",e=>{
  const k=e.code;
  if(k==="Escape"||k==="KeyP"){if(S)stats();return}
@@ -435,9 +493,10 @@ addEventListener("keydown",e=>{
 });
 let tx=0,ty=0;
 cv.addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-cv.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
- if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
- if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);else move(0,Math.sign(dy))},{passive:true});
+cv.addEventListener("touchmove",e=>{const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<28)return;
+ if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);else move(0,Math.sign(dy));
+ tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)save()});
-fitCanvas();S=load();showMenu();if(S)render();
+fitCanvas();S=load();if(S)ensureState();showMenu();if(S)render();
 </script></body></html>
